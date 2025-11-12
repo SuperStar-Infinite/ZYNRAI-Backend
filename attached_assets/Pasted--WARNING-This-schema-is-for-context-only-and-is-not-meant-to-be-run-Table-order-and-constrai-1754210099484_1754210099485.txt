@@ -1,0 +1,123 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.customers (
+  id integer NOT NULL DEFAULT nextval('customers_id_seq'::regclass),
+  restaurant_id text,
+  name text,
+  phone text NOT NULL,
+  birthday date,
+  customer_notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT customers_pkey PRIMARY KEY (id),
+  CONSTRAINT customers_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id)
+);
+CREATE TABLE public.menu_categories (
+  id integer NOT NULL DEFAULT nextval('menu_categories_id_seq'::regclass),
+  restaurant_id text,
+  name text NOT NULL,
+  display_order integer DEFAULT 0,
+  is_active boolean DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT menu_categories_pkey PRIMARY KEY (id),
+  CONSTRAINT menu_categories_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id)
+);
+CREATE TABLE public.menu_items (
+  id integer NOT NULL DEFAULT nextval('menu_items_id_seq'::regclass),
+  restaurant_id text,
+  category_id integer,
+  category text,
+  name text NOT NULL,
+  description text,
+  price numeric,
+  dietary_tags ARRAY DEFAULT '{}'::text[],
+  available boolean DEFAULT true,
+  image_url text,
+  pronunciation_guide text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT menu_items_pkey PRIMARY KEY (id),
+  CONSTRAINT menu_items_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.menu_categories(id),
+  CONSTRAINT menu_items_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id)
+);
+CREATE TABLE public.menu_items_history (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  menu_item_id uuid,
+  restaurant_id text NOT NULL,
+  changed_by text,
+  changed_at timestamp with time zone DEFAULT now(),
+  old_values jsonb,
+  new_values jsonb,
+  action text,
+  CONSTRAINT menu_items_history_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.pickup_orders (
+  id integer NOT NULL DEFAULT nextval('pickup_orders_id_seq'::regclass),
+  restaurant_id text,
+  customer_id integer,
+  name text NOT NULL,
+  phone text NOT NULL,
+  pickup_time timestamp with time zone NOT NULL,
+  items jsonb,
+  total_amount numeric,
+  special_instructions text,
+  estimated_ready_time timestamp with time zone,
+  status text DEFAULT 'confirmed'::text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT pickup_orders_pkey PRIMARY KEY (id),
+  CONSTRAINT pickup_orders_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id),
+  CONSTRAINT pickup_orders_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES public.customers(id)
+);
+CREATE TABLE public.profiles (
+  id uuid NOT NULL,
+  role text NOT NULL DEFAULT 'staff'::text CHECK (role = ANY (ARRAY['admin'::text, 'staff'::text])),
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT profiles_pkey PRIMARY KEY (id),
+  CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.rate_limits (
+  id integer NOT NULL DEFAULT nextval('rate_limits_id_seq'::regclass),
+  restaurant_id text,
+  current_count integer DEFAULT 0,
+  reset_time timestamp with time zone NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT rate_limits_pkey PRIMARY KEY (id),
+  CONSTRAINT rate_limits_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id)
+);
+CREATE TABLE public.reservations (
+  id integer NOT NULL DEFAULT nextval('reservations_id_seq'::regclass),
+  restaurant_id text,
+  customer_id integer,
+  name text NOT NULL,
+  phone text NOT NULL,
+  date_time timestamp with time zone NOT NULL,
+  guests integer NOT NULL,
+  notes text,
+  status text DEFAULT 'booked'::text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT reservations_pkey PRIMARY KEY (id),
+  CONSTRAINT reservations_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id),
+  CONSTRAINT reservations_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES public.customers(id)
+);
+CREATE TABLE public.restaurants (
+  id text NOT NULL,
+  name text NOT NULL,
+  vapi_phone_id text NOT NULL UNIQUE,
+  accepts_reservations boolean DEFAULT true,
+  accepts_pickup boolean DEFAULT true,
+  business_hours jsonb DEFAULT '{"open": 11, "close": 22, "last_reservation": 21}'::jsonb,
+  max_party_size integer DEFAULT 12,
+  personality_config jsonb DEFAULT '{"tone": "warm_professional", "humor_level": "light"}'::jsonb,
+  rate_limit_per_minute integer DEFAULT 20,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT restaurants_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.user_restaurants (
+  id integer NOT NULL DEFAULT nextval('user_restaurants_id_seq'::regclass),
+  user_id uuid,
+  restaurant_id text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT user_restaurants_pkey PRIMARY KEY (id),
+  CONSTRAINT user_restaurants_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id),
+  CONSTRAINT user_restaurants_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);

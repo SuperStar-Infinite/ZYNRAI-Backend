@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Browser Click Test</title>
+</head>
+<body style="margin: 0; padding: 50px; background: orange; font-family: Arial;">
+    <h1>PURE HTML CLICK TEST</h1>
+    <p>This tests if basic browser clicks work at all</p>
+    
+    <button onclick="alert('Button 1 works!')" style="padding: 20px; margin: 10px; font-size: 18px; background: red; color: white; border: none; cursor: pointer;">
+        Test Button 1
+    </button>
+    
+    <button onclick="window.location.href='/menu'" style="padding: 20px; margin: 10px; font-size: 18px; background: blue; color: white; border: none; cursor: pointer;">
+        Navigate to Menu
+    </button>
+    
+    <script>
+        console.log('Pure HTML test page loaded');
+        document.addEventListener('click', function(e) {
+            console.log('Click detected on:', e.target);
+        });
+    </script>
+</body>
+</html>
